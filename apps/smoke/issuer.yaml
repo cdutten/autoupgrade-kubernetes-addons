@@ -1,0 +1,18 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: selfsigned
+  namespace: smoke
+spec:
+  selfSigned: {}
+---
+# Created before the upgrade; must still be Ready after it.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: existing
+  namespace: smoke
+spec:
+  secretName: existing-tls
+  dnsNames: [existing.smoke.svc]
+  issuerRef: {name: selfsigned}

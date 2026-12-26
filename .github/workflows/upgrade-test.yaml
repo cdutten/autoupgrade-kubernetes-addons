@@ -1,0 +1,42 @@
+name: upgrade-test
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # A required check must report on every PR, so there is no paths filter:
+  # PRs that don't touch the add-ons pass quickly instead of staying pending.
+  upgrade-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: head, fetch-depth: 0}
+
+      - name: Did anything that matters change?
+        id: changes
+        working-directory: head
+        run: |
+          if git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- infrastructure kind apps scripts .github/workflows; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.changes.outputs.run == 'true'
+        with: {path: base, ref: "${{ github.event.pull_request.base.sha }}"}
+
+      - uses: helm/kind-action@v1.15.2
+        if: steps.changes.outputs.run == 'true'
+        with: {install_only: true, version: v0.33.0}
+
+      - uses: azure/setup-helm@v5
+        if: steps.changes.outputs.run == 'true'
+        with: {version: v4.3.0}
+
+      - name: Upgrade from base to PR versions
+        if: steps.changes.outputs.run == 'true'
+        run: head/scripts/upgrade-test.sh base head

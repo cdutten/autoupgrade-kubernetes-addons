@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["flux"],
+  "flux": {
+    "managerFilePatterns": ["/^infrastructure/.+\\.yaml$/"]
+  },
+  "separateMultipleMinor": true,
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "platformAutomerge": true,
+  "packageRules": [
+    {
+      "description": "Patches merge by themselves once upgrade-test is green",
+      "matchPackageNames": ["cilium", "cert-manager"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true
+    },
+    {
+      "description": "cert-manager minors too",
+      "matchPackageNames": ["cert-manager"],
+      "matchUpdateTypes": ["minor"],
+      "automerge": true
+    },
+    {
+      "description": "Cilium is the network: minors wait for you",
+      "matchPackageNames": ["cilium"],
+      "matchUpdateTypes": ["minor"],
+      "addLabels": ["needs-review"]
+    },
+    {
+      "description": "Majors are only opened when you tick them on the dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}
